@@ -28,6 +28,9 @@ expo-env.d.ts
 # @end expo-cli
 
 # Firebase service account key (FCM V1). Never commit it; upload it with `eas credentials`.
-# google-services.json IS versioned.
 *-firebase-adminsdk-*.json
 service-account*.json
+
+# google-services.json contains the Firebase API key and the repo is public.
+# EAS builds receive it from the GOOGLE_SERVICES_JSON file variable (see app.config.js).
+google-services.json
