@@ -40,7 +40,8 @@
         "foregroundImage": "./assets/adaptive-icon-logo.png",
         "backgroundColor": "#000000"
       },
-      "package": "com.juanf24steam.tamagit"
+      "package": "com.juanf24steam.tamagit",
+      "googleServicesFile": "./google-services.json"
     },
     "extra": {
       "router": {},
