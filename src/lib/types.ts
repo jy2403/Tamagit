@@ -7,7 +7,32 @@ export type User = {
   avatarUrl: string | null;
   isAdmin: boolean;
   isBanned: boolean;
+  coins?: number;
   createdAt?: string;
+};
+
+export type Slot = 'HEAD' | 'BODY' | 'LEGS';
+
+export type UnlockType = 'FREE' | 'PURCHASE' | 'LANGUAGE';
+
+export type Vec3 = [number, number, number];
+
+export type ItemTransform = {
+  position: Vec3;
+  rotation: Vec3;
+  scale: Vec3;
+};
+
+export type Asset = {
+  id: number;
+  name: string;
+  kind: string;
+  url: string;
+  modelUrl?: string;
+  mimeType?: string | null;
+  size?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type Pet = {
@@ -26,6 +51,7 @@ export type Pet = {
   projectId: number;
   createdAt: string;
   updatedAt: string;
+  items?: PetItem[];
 };
 
 export type PetDetail = Pet & {
@@ -40,7 +66,7 @@ export type PetDetail = Pet & {
 };
 
 export type ProjectPet = {
-  pet: Pet | null;
+  pet: (Pet & { items?: PetItem[] }) | null;
   project: {
     id: number;
     name: string;
@@ -50,8 +76,6 @@ export type ProjectPet = {
   };
   hiddenByUser: boolean;
 };
-
-export type Slot = 'HEAD' | 'BODY' | 'LEGS';
 
 export type PetItem = {
   id: number;
@@ -184,6 +208,12 @@ export type Item = {
   category: string | null;
   slot: Slot | null;
   assetId: number | null;
+  asset?: Asset | null;
+  modelUrl?: string | null;
+  unlockType: UnlockType;
+  requiredLanguage: string | null;
+  transform: ItemTransform;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
 };
