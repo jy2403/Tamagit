@@ -16,6 +16,7 @@ import { ClayBackground } from '@/components/clay/ClayBackground';
 import { ClayButton } from '@/components/clay/ClayButton';
 import { ClayIconButton } from '@/components/clay/ClayIconButton';
 import { ClaySurface } from '@/components/clay/ClaySurface';
+import { ItemCover } from '@/components/ItemCover';
 import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { useCrudForm } from '@/hooks/useCrudForm';
 import { useCrudSearch } from '@/hooks/useCrudSearch';
@@ -51,6 +52,11 @@ type AdminCrudListProps = {
   onCreate: (data: Record<string, string>) => Promise<void>;
   onUpdate: (id: string, data: Record<string, string>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onNew?: () => void;
+  onEdit?: (id: string) => void;
+  imageKey?: string;
+  modelKey?: string;
+  slotKey?: string;
 };
 
 function FieldLabel({ label }: { label: string }) {
@@ -177,6 +183,11 @@ export function AdminCrudList({
   onCreate,
   onUpdate,
   onDelete,
+  onNew,
+  onEdit,
+  imageKey,
+  modelKey,
+  slotKey,
 }: AdminCrudListProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -334,7 +345,7 @@ export function AdminCrudList({
             textColor="#FFFFFF"
             pixel={false}
             size="md"
-            onPress={openCreate}
+            onPress={() => (onNew ? onNew() : openCreate())}
             style={{ minWidth: 88 }}
           />
         </View>
@@ -369,7 +380,18 @@ export function AdminCrudList({
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}>
-                <Text style={{ fontSize: 19 }}>{iconKey ? item[iconKey] || '•' : '•'}</Text>
+                {(imageKey && item[imageKey]) || (modelKey && item[modelKey]) ? (
+                  <ItemCover
+                    item={{
+                      imageUrl: imageKey ? item[imageKey] : null,
+                      modelUrl: modelKey ? item[modelKey] : null,
+                      slot: slotKey ? item[slotKey] : null,
+                    }}
+                    size={42}
+                  />
+                ) : (
+                  <Text style={{ fontSize: 19 }}>{iconKey ? item[iconKey] || '•' : '•'}</Text>
+                )}
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text
@@ -391,7 +413,7 @@ export function AdminCrudList({
               <ClayIconButton
                 icon="editar"
                 accessibilityLabel={`Editar ${nameKey ? item[nameKey] : singular}`}
-                onPress={() => openEdit(item)}
+                onPress={() => (onEdit ? onEdit(item.id) : openEdit(item))}
                 size={38}
                 colors={clay.menta}
               />

@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { AdminCrudList, type CrudField, type CrudRow } from '@/components/AdminCrudList';
 import { ClayBackground } from '@/components/clay/ClayBackground';
@@ -28,6 +28,8 @@ function toRow(item: Item): CrudRow {
     name: item.name,
     slot: item.slot ?? '',
     price: String(item.price),
+    imageUrl: item.imageUrl ?? '',
+    modelUrl: item.modelUrl ?? item.asset?.url ?? item.asset?.modelUrl ?? '',
   };
 }
 
@@ -42,6 +44,7 @@ function fromRow(data: Record<string, string>) {
 }
 
 export default function AdminItemsScreen() {
+  const router = useRouter();
   const { rows, loading, onCreate, onUpdate, onDelete } = useAdminCrud<Item>({
     resourcePath: '/items',
     toRow,
@@ -73,6 +76,11 @@ export default function AdminItemsScreen() {
       onCreate={onCreate}
       onUpdate={onUpdate}
       onDelete={onDelete}
+      onNew={() => router.push('/admin/items/new' as Href)}
+      onEdit={(id) => router.push({ pathname: '/admin/items/[id]', params: { id } } as Href)}
+      imageKey="imageUrl"
+      modelKey="modelUrl"
+      slotKey="slot"
     />
   );
 }

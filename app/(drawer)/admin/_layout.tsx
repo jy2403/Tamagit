@@ -12,6 +12,8 @@ export default function AdminLayout() {
       }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="items" />
+      <Stack.Screen name="items/new" />
+      <Stack.Screen name="items/[id]" />
       <Stack.Screen name="foods" />
       <Stack.Screen name="users" />
       <Stack.Screen name="users/[id]" />
