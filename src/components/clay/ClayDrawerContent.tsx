@@ -163,6 +163,12 @@ export function ClayDrawerContent(props: DrawerContentComponentProps) {
           onPress={() => go('projects')}
         />
         <Item
+          icon="perchero"
+          label="Tienda"
+          active={activeRoute === 'shop'}
+          onPress={() => go('shop')}
+        />
+        <Item
           icon="usuario"
           label="Mi perfil"
           active={activeRoute === 'profile'}
