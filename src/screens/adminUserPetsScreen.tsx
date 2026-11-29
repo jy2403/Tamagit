@@ -6,6 +6,7 @@ import { ClayButton } from '@/components/clay/ClayButton';
 import { ClayIconButton } from '@/components/clay/ClayIconButton';
 import { ClayPill } from '@/components/clay/ClayPill';
 import { ClaySurface } from '@/components/clay/ClaySurface';
+import { PetAvatar } from '@/components/project/PetAvatar';
 import { useUserPets } from '@/hooks/useUserPets';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { clay, radios, sombras } from '@/estilos';
@@ -118,19 +119,7 @@ export default function AdminUserPetsScreen() {
                 style={sombras.tarjeta}
                 contentStyle={{ padding: 14, gap: 12 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <View
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
-                      backgroundColor: 'rgba(119,187,162,0.18)',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}>
-                    <Text style={{ fontSize: 16, fontWeight: '900', color: clay.menta[1] }}>
-                      {item.pet.name.charAt(0).toUpperCase()}
-                    </Text>
-                  </View>
+                  <PetAvatar pet={item.pet} size={44} shadow={false} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text
                       numberOfLines={1}

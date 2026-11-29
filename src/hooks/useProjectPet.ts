@@ -9,6 +9,19 @@ export function useProjectPet(projectId: string) {
   const [pet, setPet] = useState<ProjectPet | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const reload = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const data = await apiFetch<ProjectPet>(`/projects/${projectId}/pet`, { token });
+      setPet(data);
+    } catch {
+      setPet(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [token, projectId]);
+
   useFocusEffect(
     useCallback(() => {
       if (!token) return;
@@ -30,5 +43,5 @@ export function useProjectPet(projectId: string) {
     }, [token, projectId])
   );
 
-  return { pet, setPet, loading };
+  return { pet, setPet, loading, reload };
 }

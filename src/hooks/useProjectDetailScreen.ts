@@ -17,7 +17,7 @@ export function useProjectDetailScreen() {
   const { token, user } = useAuth();
   const router = useRouter();
 
-  const { pet, setPet, loading: petLoading } = useProjectPet(id);
+  const { pet, setPet, loading: petLoading, reload: reloadPet } = useProjectPet(id);
   const { branches, lifeBranch, setLifeBranch } = useProjectBranches(
     fullName,
     pet?.project.defaultBranch,
@@ -133,5 +133,6 @@ export function useProjectDetailScreen() {
     feedOpen,
     openFeed,
     onSyncPress,
+    reloadPet,
   };
 }

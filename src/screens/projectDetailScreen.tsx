@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '@/components/ConfirmModal';
@@ -16,6 +16,7 @@ import { EquipMenu } from '@/components/project/EquipMenu';
 import { EquippedStrip } from '@/components/project/EquippedStrip';
 import { SpeechBubble } from '@/components/project/SpeechBubble';
 import { useAppearance } from '@/hooks/useAppearance';
+import { usePetCoverSync } from '@/hooks/usePetCoverSync';
 import { useProjectDetailScreen } from '@/hooks/useProjectDetailScreen';
 import { SLOTS } from '@/lib/appearance';
 import { readableStatColor } from '@/lib/color';
@@ -62,6 +63,7 @@ export default function ProjectDetailScreen() {
   const insets = useSafeAreaInsets();
   const [equipOpen, setEquipOpen] = useState(false);
   const [colorDraft, setColorDraft] = useState<string | null>(null);
+  const coverCaptureRef = useRef<(() => Promise<string | null>) | null>(null);
   const {
     confirmOpen,
     setConfirmOpen,
@@ -102,6 +104,13 @@ export default function ProjectDetailScreen() {
     : colorMascotaPorId(0).hex;
   const shownColor = colorDraft ?? petColor;
   const lookKey = SLOTS.map((slot) => equippedBySlot[slot]?.id ?? '-').join('|');
+  usePetCoverSync({
+    petId: petData?.id,
+    captureRef: coverCaptureRef,
+    lookKey,
+    color: petColor,
+    enabled: Boolean(petData && appearance.status === 'ready'),
+  });
   const statColor = readableStatColor(shownColor);
   const healthColor = colorDraft ? statColor : (petData?.healthColor ?? statColor);
   const hungerColor = colorDraft ? statColor : (petData?.hungerColor ?? statColor);
@@ -217,6 +226,8 @@ export default function ProjectDetailScreen() {
                 idle
                 autoRotate={false}
                 background={fondo3D}
+                items={appearance.petItems}
+                captureRef={coverCaptureRef}
                 style={{ flex: 1 }}
               />
               <View pointerEvents="none" style={{ position: 'absolute', top: 14, left: 14 }}>

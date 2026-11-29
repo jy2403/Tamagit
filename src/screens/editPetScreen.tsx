@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -24,6 +24,7 @@ import { EquipMenu } from '@/components/project/EquipMenu';
 import { useAuth } from '@/context/AuthContext';
 import { useAppearance } from '@/hooks/useAppearance';
 import { usePetActions } from '@/hooks/usePetActions';
+import { usePetCoverSync } from '@/hooks/usePetCoverSync';
 import { usePetOwnership } from '@/hooks/usePetOwnership';
 import { useProjectBranches } from '@/hooks/useProjectBranches';
 import { useProjectPet } from '@/hooks/useProjectPet';
@@ -63,12 +64,21 @@ export default function EditPetScreen() {
   const [saving, setSaving] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [equipOpen, setEquipOpen] = useState(false);
+  const coverCaptureRef = useRef<(() => Promise<string | null>) | null>(null);
   const appearance = useAppearance(pet?.pet?.id);
 
   const { equippedBySlot } = appearance;
   const fallbackColor = colorMascotaPorId(pet?.pet?.id ?? 0);
-  const shownBody = bodyColor ?? pet?.pet?.bodyColor ?? fallbackColor.hex;
+  const savedBody = pet?.pet?.bodyColor ?? fallbackColor.hex;
+  const shownBody = bodyColor ?? savedBody;
   const lookKey = SLOTS.map((slot) => equippedBySlot[slot]?.id ?? '-').join('|');
+  usePetCoverSync({
+    petId: pet?.pet?.id,
+    captureRef: coverCaptureRef,
+    lookKey,
+    color: savedBody,
+    enabled: Boolean(pet?.pet?.id && appearance.status === 'ready'),
+  });
   const currentBranch =
     selectedBranch ?? pet?.pet?.lifeBranch ?? pet?.project.defaultBranch ?? 'main';
 
@@ -177,6 +187,8 @@ export default function EditPetScreen() {
                 idle
                 autoRotate={false}
                 background={fondo3D}
+                items={appearance.petItems}
+                captureRef={coverCaptureRef}
                 style={{ flex: 1 }}
               />
             </View>

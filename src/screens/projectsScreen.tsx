@@ -33,8 +33,9 @@ import { useRequireAuth } from '@/hooks/useRequireAuth';
 import type { ArenaPet } from '@/hooks/usePetArenaScene';
 import type { DiaSemana, Gradiente } from '@/estilos';
 import { clay, colorMascotaPorId, fondo3D, fuentes, radios, SEMANA, sombras } from '@/estilos';
+import { apiFetch } from '@/lib/api';
 import { readableStatColor } from '@/lib/color';
-import type { Pet, Project } from '@/lib/types';
+import type { Pet, PetDetail, PetItem, Project } from '@/lib/types';
 
 type ProjectWithPet = Project & { pet: Pet };
 
@@ -290,10 +291,12 @@ const DONUT_GAP = 2;
 
 function PetCard({
   project,
+  items,
   onOpen,
   onEdit,
 }: {
   project: ProjectWithPet;
+  items: PetItem[];
   onOpen: () => void;
   onEdit: () => void;
 }) {
@@ -337,7 +340,7 @@ function PetCard({
             ]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
               <View style={{ zIndex: 4 }}>
-                <PetAvatar pet={pet} size={OBLONG_HEIGHT} shadow={false} />
+                <PetAvatar pet={pet} size={OBLONG_HEIGHT} shadow={false} items={items} />
               </View>
 
               {stats.map((stat) => (
@@ -430,7 +433,7 @@ function PetCard({
 }
 
 export default function ProjectsScreen() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const router = useRouter();
   const navigation = useNavigation();
   const openMenu = useCallback(() => {
@@ -461,6 +464,28 @@ export default function ProjectsScreen() {
     [projects]
   );
 
+  const [arenaItems, setArenaItems] = useState<Record<number, PetItem[]>>({});
+
+  useEffect(() => {
+    if (!token || withPet.length === 0) return;
+    let cancelled = false;
+    void Promise.all(
+      withPet.map(async (project) => {
+        try {
+          const detail = await apiFetch<PetDetail>(`/pets/${project.pet.id}`, { token });
+          return [project.pet.id, detail.items ?? []] as const;
+        } catch {
+          return [project.pet.id, [] as PetItem[]] as const;
+        }
+      })
+    ).then((entries) => {
+      if (!cancelled) setArenaItems(Object.fromEntries(entries));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, withPet]);
+
   const arenaPets = useMemo<ArenaPet[]>(
     () =>
       withPet.map((project) => ({
@@ -468,8 +493,9 @@ export default function ProjectsScreen() {
         name: project.pet.name,
         projectId: project.id,
         bodyColor: project.pet.bodyColor,
+        items: arenaItems[project.pet.id] ?? [],
       })),
-    [withPet]
+    [arenaItems, withPet]
   );
 
   const openProject = useCallback(
@@ -692,6 +718,7 @@ export default function ProjectsScreen() {
             <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
               <PetCard
                 project={item}
+                items={arenaItems[item.pet.id] ?? []}
                 onOpen={() => openProject(item)}
                 onEdit={() =>
                   router.push({
