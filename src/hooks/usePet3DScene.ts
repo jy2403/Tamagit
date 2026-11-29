@@ -1,10 +1,13 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
 import { ExpoWebGLRenderingContext } from 'expo-gl';
 import { Renderer, THREE } from 'expo-three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { itemModelUrl, normalizeTransform, SLOT_HEIGHT, toRadians } from '@/lib/cosmetics';
+import '@/lib/progressEventPolyfill';
 import { applyToonOutline } from '@/lib/toonOutline';
+import type { PetItem } from '@/lib/types';
 import MODEL_ASSET from '../../assets/tamagit-mascota-base.glb';
 
 if (!(globalThis as { THREE?: unknown }).THREE) {
@@ -12,6 +15,7 @@ if (!(globalThis as { THREE?: unknown }).THREE) {
 }
 
 const MODEL_HEIGHT = 1.9;
+const ITEM_HEIGHT = 0.45;
 const MODEL_FACING = -Math.PI / 2;
 const EYE_COLOR = 0x000000;
 
@@ -33,6 +37,7 @@ type UsePet3DSceneOptions = {
   camera?: 'full' | 'portrait';
   bodyColor?: string | null;
   background?: string;
+  items?: PetItem[];
   pausedRef?: React.MutableRefObject<boolean>;
 };
 
@@ -54,6 +59,16 @@ async function loadModel() {
   await asset.downloadAsync();
   const uri = asset.localUri ?? asset.uri;
   const buffer = await new File(uri).arrayBuffer();
+  const gltf = await new Promise<GLTF>((resolve, reject) => {
+    new GLTFLoader().parse(buffer, '', resolve, reject);
+  });
+  return gltf.scene;
+}
+
+async function loadModelFromUrl(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const buffer = await response.arrayBuffer();
   const gltf = await new Promise<GLTF>((resolve, reject) => {
     new GLTFLoader().parse(buffer, '', resolve, reject);
   });
@@ -120,23 +135,87 @@ export function usePet3DScene({
   camera: cameraMode = 'full',
   bodyColor,
   background = '#EDEDF0',
+  items,
   pausedRef,
 }: UsePet3DSceneOptions) {
   const rafRef = useRef<number | null>(null);
   const rendererRef = useRef<Renderer | null>(null);
   const meshRef = useRef<THREE.Object3D | null>(null);
+  const groupRef = useRef<THREE.Group | null>(null);
   const gradientMapRef = useRef<THREE.Texture | null>(null);
   const extrasRef = useRef<THREE.Object3D[]>([]);
+  const itemObjectsRef = useRef<THREE.Object3D[]>([]);
+  const itemGradientsRef = useRef<THREE.Texture[]>([]);
+  const itemsRef = useRef<PetItem[] | undefined>(items);
+  const syncTokenRef = useRef(0);
   const cancelledRef = useRef(false);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  const clearItems = useCallback(() => {
+    itemObjectsRef.current.forEach((object) => {
+      object.parent?.remove(object);
+      disposeObject(object);
+    });
+    itemObjectsRef.current = [];
+    itemGradientsRef.current.forEach((gradient) => gradient.dispose());
+    itemGradientsRef.current = [];
+  }, []);
+
+  const syncItems = useCallback(
+    async (nextItems: PetItem[] | undefined) => {
+      const group = groupRef.current;
+      if (!group) return;
+      const token = syncTokenRef.current + 1;
+      syncTokenRef.current = token;
+      clearItems();
+
+      const equipped = (nextItems ?? []).filter((entry) => entry.equipped);
+      for (const entry of equipped) {
+        const url = itemModelUrl(entry.item);
+        if (!url) continue;
+        try {
+          const object = await loadModelFromUrl(url);
+          if (token !== syncTokenRef.current || cancelledRef.current) {
+            disposeObject(object);
+            return;
+          }
+          fitToHeight(object, ITEM_HEIGHT);
+          const holder = new THREE.Group();
+          holder.add(object);
+          const transform = normalizeTransform(entry.item.transform);
+          holder.position.set(
+            transform.position[0],
+            transform.position[1] || SLOT_HEIGHT[entry.item.slot ?? 'HEAD'],
+            transform.position[2]
+          );
+          holder.rotation.set(...toRadians(transform.rotation));
+          holder.scale.set(...transform.scale);
+          const gradient = applyToonOutline(object, TOON_OPTIONS);
+          itemGradientsRef.current.push(gradient);
+          itemObjectsRef.current.push(holder);
+          group.add(holder);
+        } catch {
+          // Ignora modelos que no se puedan cargar sin romper la escena.
+        }
+      }
+    },
+    [clearItems]
+  );
 
   const cleanup = useCallback(() => {
     cancelledRef.current = true;
+    syncTokenRef.current += 1;
     if (rafRef.current != null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
+    clearItems();
     disposeObject(meshRef.current);
     meshRef.current = null;
+    groupRef.current = null;
     extrasRef.current.forEach((extra) => disposeObject(extra));
     extrasRef.current = [];
     gradientMapRef.current?.dispose();
@@ -145,7 +224,11 @@ export function usePet3DScene({
       rendererRef.current.dispose();
       rendererRef.current = null;
     }
-  }, []);
+  }, [clearItems]);
+
+  useEffect(() => {
+    void syncItems(items);
+  }, [items, syncItems]);
 
   const onContextCreate = useCallback(
     async (gl: ExpoWebGLRenderingContext) => {
@@ -209,6 +292,8 @@ export function usePet3DScene({
       group.rotation.y = MODEL_FACING + yawRef.current;
       scene.add(group);
       meshRef.current = group;
+      groupRef.current = group;
+      void syncItems(itemsRef.current);
 
       const lookAtY = MODEL_HEIGHT * 0.5;
       const fitDistance =
@@ -268,6 +353,7 @@ export function usePet3DScene({
       idle,
       pausedRef,
       simple,
+      syncItems,
       yawRef,
     ]
   );
