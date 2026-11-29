@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import type { Appearance } from '@/hooks/useAppearance';
-import { SLOTS, SLOT_LABELS, itemEmoji } from '@/lib/appearance';
+import { SLOTS, SLOT_LABELS } from '@/lib/appearance';
+import { ItemCover } from '@/components/ItemCover';
 import { ClaySurface } from '@/components/clay/ClaySurface';
 import { clay, radios } from '@/estilos';
 
@@ -36,7 +37,11 @@ export function EquippedStrip({ appearance }: { appearance: Appearance }) {
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}>
-                    <Text style={{ fontSize: 11 }}>{item ? itemEmoji(item) : '·'}</Text>
+                    {item ? (
+                      <ItemCover item={item} size={20} />
+                    ) : (
+                      <Text style={{ fontSize: 11 }}>·</Text>
+                    )}
                   </View>
                   <Text
                     numberOfLines={1}

@@ -32,11 +32,13 @@ function buildEquippedBySlot(entries: AppearanceEntry[]) {
 }
 
 export function useAppearance(petId: number | null | undefined) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [entries, setEntries] = useState<AppearanceEntry[]>([]);
+  const [petItems, setPetItems] = useState<PetItem[]>([]);
   const [status, setStatus] = useState<InventoryStatus>('loading');
   const [busyItemId, setBusyItemId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [unlockCoins, setUnlockCoins] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     if (!token || !petId) return;
@@ -46,6 +48,7 @@ export function useAppearance(petId: number | null | undefined) {
         apiFetch<PetDetail>(`/pets/${petId}`, { token }),
       ]);
       setEntries(buildEntries(catalog, pet.items));
+      setPetItems(pet.items);
       setStatus(catalog.length === 0 ? 'empty' : 'ready');
     } catch {
       setStatus('error');
@@ -55,6 +58,7 @@ export function useAppearance(petId: number | null | undefined) {
   const refreshOwned = useCallback(async () => {
     if (!token || !petId) return;
     const pet = await apiFetch<PetDetail>(`/pets/${petId}`, { token });
+    setPetItems(pet.items);
     setEntries((current) =>
       buildEntries(
         current.map((entry) => entry.item),
@@ -103,18 +107,47 @@ export function useAppearance(petId: number | null | undefined) {
     [token, petId, busyItemId, refreshOwned]
   );
 
+  const unlock = useCallback(
+    async (item: Item) => {
+      if (!token || !petId || busyItemId !== null) return;
+      setFeedback(null);
+      setBusyItemId(item.id);
+      try {
+        const result = await apiFetch<{ coins?: number }>(`/items/${item.id}/unlock`, {
+          token,
+          method: 'POST',
+          body: { petId },
+        });
+        if (typeof result.coins === 'number') setUnlockCoins(result.coins);
+        await refreshOwned();
+        setFeedback({ tipo: 'exito', texto: `${item.name} desbloqueada.` });
+      } catch (e) {
+        setFeedback({
+          tipo: 'error',
+          texto: e instanceof Error ? e.message : 'No se pudo desbloquear la prenda',
+        });
+      } finally {
+        setBusyItemId(null);
+      }
+    },
+    [token, petId, busyItemId, refreshOwned]
+  );
+
   const equip = useCallback((item: Item) => changeEquipment(item, 'equip'), [changeEquipment]);
   const unequip = useCallback((item: Item) => changeEquipment(item, 'unequip'), [changeEquipment]);
 
   return {
     entries,
+    petItems,
     status,
     busyItemId,
     feedback,
     setFeedback,
+    coins: unlockCoins ?? user?.coins ?? null,
     equippedBySlot: buildEquippedBySlot(entries),
     equip,
     unequip,
+    unlock,
     reload,
   };
 }

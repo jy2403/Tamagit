@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -17,8 +16,10 @@ import { ClayInput } from '@/components/clay/ClayInput';
 import { ClaySurface } from '@/components/clay/ClaySurface';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { ColorWheel } from '@/components/project/ColorWheel';
+import { ItemCover } from '@/components/ItemCover';
 import type { Appearance } from '@/hooks/useAppearance';
-import { SLOTS, SLOT_LABELS, itemEmoji } from '@/lib/appearance';
+import { SLOTS, SLOT_LABELS } from '@/lib/appearance';
+import { describeUnlock } from '@/lib/cosmetics';
 import { normalizeHex } from '@/lib/color';
 import type { Item, Slot } from '@/lib/types';
 import { COLORES_MASCOTA, clay, fuentes, paleta, radios, sombras, textoClay } from '@/estilos';
@@ -34,22 +35,10 @@ type EquipMenuProps = {
 type MenuMode = 'home' | 'COLOR' | Slot;
 
 function ItemPreview({ item, size }: { item: Item | null; size: number }) {
-  const [imageFailed, setImageFailed] = useState(false);
-
   if (!item) {
     return <Text style={{ fontSize: size * 0.7, color: clay.textoTenue }}>＋</Text>;
   }
-  if (item.imageUrl && !imageFailed) {
-    return (
-      <Image
-        source={{ uri: item.imageUrl }}
-        style={{ width: size, height: size }}
-        resizeMode="contain"
-        onError={() => setImageFailed(true)}
-      />
-    );
-  }
-  return <Text style={{ fontSize: size * 0.8 }}>{itemEmoji(item)}</Text>;
+  return <ItemCover item={item} size={size} />;
 }
 
 function PartButton({
@@ -137,9 +126,11 @@ export function EquipMenu({
     busyItemId,
     feedback,
     setFeedback,
+    coins,
     equippedBySlot,
     equip,
     unequip,
+    unlock,
     reload,
   } = appearance;
   const clearFeedback = useCallback(() => setFeedback(null), [setFeedback]);
@@ -241,6 +232,11 @@ export function EquipMenu({
                         ? 'Mueve el dedo en la rueda o escribe un hex.'
                         : `Tienes ${slotItems.length} prenda${slotItems.length === 1 ? '' : 's'} para esta parte.`}
                   </Text>
+                  {coins != null ? (
+                    <Text style={{ marginTop: 3, color: clay.textoSuave, fontSize: 11 }}>
+                      Monedas: {coins}
+                    </Text>
+                  ) : null}
                 </View>
                 <ClayIconButton
                   icon="✕"
@@ -515,13 +511,16 @@ export function EquipMenu({
                     </View>
                   ) : (
                     slotItems.map(({ item, owned, equipped: active }) => {
-                      const canTap = owned && busyItemId === null;
+                      const canTap = busyItemId === null;
+                      const handlePress = () => {
+                        if (!owned) void unlock(item);
+                        else if (active) void unequip(item);
+                        else void equip(item);
+                      };
                       return (
                         <Pressable
                           key={item.id}
-                          onPress={
-                            canTap ? () => void (active ? unequip(item) : equip(item)) : undefined
-                          }
+                          onPress={canTap ? handlePress : undefined}
                           disabled={!canTap}
                           accessibilityRole="button"
                           accessibilityState={{
@@ -531,17 +530,14 @@ export function EquipMenu({
                           }}
                           accessibilityLabel={
                             !owned
-                              ? `${item.name}. Aún no la tienes`
+                              ? `${item.name}. ${describeUnlock(item)}. Toca para desbloquear`
                               : active
                                 ? `${item.name} equipada. Toca para quitarla`
                                 : `Equipar ${item.name}`
                           }
-                          style={({ pressed }) => [
-                            !owned ? { opacity: 0.55 } : null,
-                            pressed && canTap ? { opacity: 0.82 } : null,
-                          ]}>
+                          style={({ pressed }) => [pressed && canTap ? { opacity: 0.82 } : null]}>
                           <ClaySurface
-                            colors={active ? clay.menta : owned ? clay.blanco : clay.fondoClaro}
+                            colors={active ? clay.menta : clay.blanco}
                             radius={radios.input}
                             border
                             shadow="suave"
@@ -593,7 +589,8 @@ export function EquipMenu({
                                 {item.name}
                               </Text>
                               <Text style={{ fontSize: 10, color: clay.textoSuave, marginTop: 2 }}>
-                                {item.slot ? SLOT_LABELS[item.slot] : 'Sin slot'}
+                                {item.slot ? SLOT_LABELS[item.slot] : 'Sin slot'} ·{' '}
+                                {owned ? 'En tu inventario' : describeUnlock(item)}
                               </Text>
                             </View>
                             {busyItemId === item.id ? (
@@ -603,9 +600,9 @@ export function EquipMenu({
                                 style={{
                                   fontSize: 10,
                                   fontWeight: '900',
-                                  color: owned ? clay.oscuro : clay.textoSuave,
+                                  color: clay.oscuro,
                                 }}>
-                                {active ? 'Quitar' : owned ? 'Equipar →' : 'No la tienes'}
+                                {active ? 'Quitar' : owned ? 'Equipar →' : 'Desbloquear →'}
                               </Text>
                             )}
                           </ClaySurface>
