@@ -73,34 +73,44 @@ export function useProjectDetailScreen() {
   const bubbleText = useSpeechBubble(latest, dishes, false);
   const isRepoOwner = usePetOwnership(pet?.project, user);
 
-  useEffect(() => {
-    if (!pet?.pet?.id || !token) return;
-    const timer = setTimeout(() => {
-      void syncNow();
-      void loadDishes();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [pet?.pet?.id, token, syncNow, loadDishes]);
-
-  const onSyncPress = useCallback(async () => {
-    setFeedback(null);
-    try {
-      const result = await syncNow();
-      await loadDishes();
-      const earned = result?.coinsAwardedToMe ?? 0;
+  const announceCoins = useCallback(
+    (earned: number) => {
       if (earned > 0) {
         setFeedback({
           tipo: 'exito',
           texto: `Ganaste ${earned} monedas por tus commits`,
         });
       }
+    },
+    [setFeedback]
+  );
+
+  // Opening the pet already analyzes the new commits (and pays their coins), so the
+  // reward is announced here too: a later manual sync finds them analyzed and earns 0.
+  useEffect(() => {
+    if (!pet?.pet?.id || !token) return;
+    const timer = setTimeout(() => {
+      syncNow()
+        .then((result) => announceCoins(result?.coinsAwardedToMe ?? 0))
+        .catch(() => {});
+      void loadDishes();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [pet?.pet?.id, token, syncNow, loadDishes, announceCoins]);
+
+  const onSyncPress = useCallback(async () => {
+    setFeedback(null);
+    try {
+      const result = await syncNow();
+      await loadDishes();
+      announceCoins(result?.coinsAwardedToMe ?? 0);
     } catch (e) {
       setFeedback({
         tipo: 'error',
         texto: e instanceof Error ? e.message : 'No se pudo sincronizar',
       });
     }
-  }, [setFeedback, syncNow, loadDishes]);
+  }, [setFeedback, syncNow, loadDishes, announceCoins]);
 
   return {
     confirmOpen,
