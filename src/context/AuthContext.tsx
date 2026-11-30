@@ -10,6 +10,7 @@ import {
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { apiFetch, buildLoginUrl } from '@/lib/api';
+import { cancelAllHungerReminders } from '@/lib/hungerReminders';
 import { savePushToken } from '@/lib/push';
 import { clearSession, getToken, getUser, setToken, setUser } from '@/lib/storage';
 import type { User } from '@/lib/types';
@@ -54,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (token) {
       await savePushToken(token, null).catch(() => {});
     }
+    await cancelAllHungerReminders().catch(() => {});
     await clearSession();
     setTokenState(null);
     setUserState(null);

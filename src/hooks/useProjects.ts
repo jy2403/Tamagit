@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
+import { syncHungerReminders } from '@/lib/hungerReminders';
 import { showNotificationsOnce } from '@/lib/notifications';
 import type { Project } from '@/lib/types';
 import { useDebouncedValue } from './useDebouncedValue';
@@ -27,6 +28,7 @@ export function useProjects() {
     setProjects(data);
     setError(null);
     setLoading(false);
+    syncHungerReminders(data).catch(() => {});
   }, []);
 
   useFocusEffect(

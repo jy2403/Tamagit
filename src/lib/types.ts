@@ -52,6 +52,8 @@ export type Pet = {
   createdAt: string;
   updatedAt: string;
   items?: PetItem[];
+  /** When hunger reaches the backend threshold (in the past if it's already hungry). */
+  hungryAt?: string;
 };
 
 export type PetDetail = Pet & {
