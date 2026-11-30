@@ -1,8 +1,9 @@
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { useDishDrag } from '@/hooks/useDishDrag';
 import { ClaySurface } from '@/components/clay/ClaySurface';
 import { ClayPill } from '@/components/clay/ClayPill';
 import { clay, radios, sombras } from '@/estilos';
+import { resolveAssetUrl } from '@/lib/cosmetics';
 import type { Dish } from '@/lib/types';
 
 const TIER_META = {
@@ -27,7 +28,16 @@ export function DraggableDish({ dish, onStart, onMove, onEnd }: DraggableDishPro
       <ClaySurface colors={clay.blanco} radius={radios.tarjeta} border>
         <View style={{ padding: 12 }}>
           <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-            <Text style={{ fontSize: 46 }}>{dish.food?.imageUrl ?? meta.emoji}</Text>
+            {resolveAssetUrl(dish.food?.imageUrl ?? null) ? (
+              <Image
+                source={{ uri: resolveAssetUrl(dish.food?.imageUrl ?? null) ?? undefined }}
+                style={{ width: 72, height: 72, borderRadius: 18 }}
+                resizeMode="contain"
+                accessibilityLabel={`Comida ${dish.food?.name ?? ''}`}
+              />
+            ) : (
+              <Text style={{ fontSize: 46 }}>{meta.emoji}</Text>
+            )}
           </View>
           <Text
             numberOfLines={2}

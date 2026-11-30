@@ -235,7 +235,6 @@ export type Food = {
   imageUrl: string | null;
   size: string;
   hungerRestore: number;
-  price: number;
   createdAt: string;
   updatedAt: string;
 };

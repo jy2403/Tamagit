@@ -1,14 +1,16 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { AdminCrudList, type CrudField, type CrudRow } from '@/components/AdminCrudList';
 import { ClayBackground } from '@/components/clay/ClayBackground';
 import { useAdminCrud } from '@/hooks/useAdminCrud';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
+import { resolveAssetUrl } from '@/lib/cosmetics';
 import type { Food } from '@/lib/types';
 import { clay } from '@/estilos';
 
 const fields: CrudField[] = [
-  { key: 'name', label: 'Nombre', placeholder: 'Ej: Manzana' },
+  { key: 'name', label: 'Nombre', placeholder: 'Ej: Taco' },
+  { key: 'description', label: 'Descripción' },
   {
     key: 'size',
     label: 'Tamaño',
@@ -19,31 +21,29 @@ const fields: CrudField[] = [
       { label: 'Grande', value: 'large' },
     ],
   },
-  { key: 'hungerRestore', label: 'Hambre restaurada', placeholder: 'Ej: 30', isNumber: true },
-  { key: 'price', label: 'Precio', placeholder: 'Ej: 50', isNumber: true },
 ];
 
 function toRow(food: Food): CrudRow {
   return {
     id: String(food.id),
     name: food.name,
+    description: food.description ?? '',
     size: food.size ?? 'medium',
-    hungerRestore: String(food.hungerRestore),
-    price: String(food.price),
+    imageUrl: resolveAssetUrl(food.imageUrl) ?? '',
   };
 }
 
 function fromRow(data: Record<string, string>) {
   return {
     name: data.name,
+    description: data.description || null,
     size: data.size || 'medium',
-    hungerRestore: Number(data.hungerRestore) || 30,
-    price: Number(data.price) || 0,
   };
 }
 
 export default function AdminFoodsScreen() {
-  const { rows, loading, onCreate, onUpdate, onDelete } = useAdminCrud<Food>({
+  const router = useRouter();
+  const { rows, loading, onDelete } = useAdminCrud<Food>({
     resourcePath: '/foods',
     toRow,
     fromRow,
@@ -71,9 +71,12 @@ export default function AdminFoodsScreen() {
       emptyMessage="Aún no hay comidas. Crea la primera con el botón Nuevo."
       fields={fields}
       rows={rows}
-      onCreate={onCreate}
-      onUpdate={onUpdate}
+      onCreate={async () => {}}
+      onUpdate={async () => {}}
       onDelete={onDelete}
+      onNew={() => router.push('/admin/foods/new')}
+      onEdit={(id) => router.push({ pathname: '/admin/foods/[id]', params: { id } } as Href)}
+      imageKey="imageUrl"
     />
   );
 }
