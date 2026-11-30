@@ -35,6 +35,8 @@ export type Asset = {
   updatedAt?: string;
 };
 
+export type HungerAlert = { level: number; at: string };
+
 export type Pet = {
   id: number;
   name: string;
@@ -54,6 +56,8 @@ export type Pet = {
   items?: PetItem[];
   /** When hunger reaches the backend threshold (in the past if it's already hungry). */
   hungryAt?: string;
+  /** Moment hunger crosses each reminder level, from mild (60) to urgent (10). */
+  hungerAlerts?: HungerAlert[];
 };
 
 export type PetDetail = Pet & {
