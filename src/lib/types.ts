@@ -135,6 +135,10 @@ export type CommitAnalysis = {
   commitUrl: string | null;
   branch: string | null;
   score: number;
+  additions: number;
+  deletions: number;
+  coinsAwarded: number;
+  coinsRecipientEmail: string | null;
   findings: string[];
   summary: string | null;
   fedAt: string | null;
@@ -143,6 +147,10 @@ export type CommitAnalysis = {
 export type AnalyzeResult = {
   analyzed: number;
   newCommits: number;
+  applied: number;
+  coinsAwarded: number;
+  coinsAwardedToMe: number;
+  coins: number | null;
   latest: {
     sha: string;
     branch: string;
@@ -161,6 +169,8 @@ export type Dish = {
   date: string | null;
   branch: string | null;
   score: number;
+  additions: number;
+  coinsAwarded: number;
   tier: 'small' | 'medium' | 'large';
   fed: boolean;
   food: {

@@ -22,6 +22,7 @@ type AuthContextValue = {
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   clearAuthError: () => void;
+  refreshUser: () => Promise<User | null>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -119,9 +120,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
+  const refreshUser = useCallback(async () => {
+    if (!token) return null;
+    const profile = await apiFetch<User>('/users/me', { token });
+    await setUser(profile);
+    setUserState(profile);
+    return profile;
+  }, [token]);
+
   const value = useMemo(
-    () => ({ user, token, isLoading, authError, signIn, signOut, clearAuthError }),
-    [user, token, isLoading, authError, signIn, signOut, clearAuthError]
+    () => ({ user, token, isLoading, authError, signIn, signOut, clearAuthError, refreshUser }),
+    [user, token, isLoading, authError, signIn, signOut, clearAuthError, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

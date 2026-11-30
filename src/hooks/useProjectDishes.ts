@@ -4,7 +4,7 @@ import { apiFetch } from '@/lib/api';
 import type { AnalyzeResult, Dish } from '@/lib/types';
 
 export function useProjectDishes(projectId: string) {
-  const { token } = useAuth();
+  const { token, refreshUser } = useAuth();
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [dishesLoading, setDishesLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -45,11 +45,12 @@ export function useProjectDishes(projectId: string) {
         body: {},
       });
       if (data.latest?.summary) setLatest(data.latest);
+      if ((data.coinsAwardedToMe ?? 0) > 0) await refreshUser();
       return data;
     } finally {
       setSyncing(false);
     }
-  }, [token, projectId]);
+  }, [token, projectId, refreshUser]);
 
   const openFeed = useCallback(() => {
     setFeedOpen((open) => {

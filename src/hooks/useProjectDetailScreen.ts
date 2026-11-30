@@ -85,8 +85,15 @@ export function useProjectDetailScreen() {
   const onSyncPress = useCallback(async () => {
     setFeedback(null);
     try {
-      await syncNow();
+      const result = await syncNow();
       await loadDishes();
+      const earned = result?.coinsAwardedToMe ?? 0;
+      if (earned > 0) {
+        setFeedback({
+          tipo: 'exito',
+          texto: `Ganaste ${earned} monedas por tus commits`,
+        });
+      }
     } catch (e) {
       setFeedback({
         tipo: 'error',
