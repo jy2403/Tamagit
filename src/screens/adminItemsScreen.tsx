@@ -28,7 +28,6 @@ function toRow(item: Item): CrudRow {
     name: item.name,
     slot: item.slot ?? '',
     price: String(item.price),
-    imageUrl: item.imageUrl ?? '',
     modelUrl: item.modelUrl ?? item.asset?.url ?? item.asset?.modelUrl ?? '',
   };
 }
@@ -78,7 +77,6 @@ export default function AdminItemsScreen() {
       onDelete={onDelete}
       onNew={() => router.push('/admin/items/new' as Href)}
       onEdit={(id) => router.push({ pathname: '/admin/items/[id]', params: { id } } as Href)}
-      imageKey="imageUrl"
       modelKey="modelUrl"
       slotKey="slot"
     />

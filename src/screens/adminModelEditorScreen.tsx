@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
@@ -14,7 +14,6 @@ import { ItemCover } from '@/components/ItemCover';
 import { useAuth } from '@/context/AuthContext';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { apiFetch } from '@/lib/api';
-import { captureBase64, uploadPngCover } from '@/lib/covers';
 import {
   DEFAULT_TRANSFORM,
   normalizeTransform,
@@ -85,8 +84,6 @@ export default function AdminModelEditorScreen() {
   const [assetId, setAssetId] = useState<number | null>(null);
   const [assetName, setAssetName] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
-  const coverCaptureRef = useRef<(() => Promise<string | null>) | null>(null);
   const [transform, setTransform] = useState<ItemTransform>(() => ({
     ...DEFAULT_TRANSFORM,
     position: [0, SLOT_HEIGHT.HEAD, 0],
@@ -113,7 +110,6 @@ export default function AdminModelEditorScreen() {
         setAssetId(item.assetId ?? null);
         setAssetName(item.asset?.name ?? null);
         setPreviewUrl(resolveAssetUrl(item.modelUrl ?? item.asset?.url ?? null));
-        setCoverUrl(resolveAssetUrl(item.imageUrl));
         setTransform({
           ...loadedTransform,
           position: [
@@ -208,28 +204,11 @@ export default function AdminModelEditorScreen() {
     setSaving(true);
     setFeedback(null);
     try {
-      let savedCoverUrl = coverUrl;
-      if (previewUrl) {
-        try {
-          const base64 = await captureBase64(coverCaptureRef);
-          if (base64) {
-            const uploaded = await uploadPngCover(
-              token,
-              `cosmetico-${name.trim()}-${Date.now()}.png`,
-              base64
-            );
-            if (uploaded) savedCoverUrl = uploaded;
-          }
-        } catch {
-          savedCoverUrl = coverUrl;
-        }
-      }
       const payload = {
         name: name.trim(),
         description: description.trim() || null,
         category: category.trim() || null,
         price: Number(price) || 0,
-        imageUrl: savedCoverUrl,
         slot,
         assetId,
         unlockType,
@@ -313,7 +292,6 @@ export default function AdminModelEditorScreen() {
             itemUrl={previewUrl}
             transform={transform}
             slot={slot}
-            captureRef={coverCaptureRef}
             style={{ height: 300 }}
           />
           <View
@@ -331,7 +309,6 @@ export default function AdminModelEditorScreen() {
             }}>
             <ItemCover
               item={{
-                imageUrl: coverUrl,
                 modelUrl: previewUrl,
                 transform,
                 slot,
@@ -341,7 +318,7 @@ export default function AdminModelEditorScreen() {
           </View>
         </View>
         <Text style={{ textAlign: 'center', fontSize: 9, color: clay.textoTenue, paddingTop: 6 }}>
-          Arrastra para girar · Pellizca para acercar · La portada se genera al guardar
+          Arrastra para girar · Pellizca para acercar · Modelo GLB obligatorio al guardar
         </Text>
       </View>
       <ScrollView
