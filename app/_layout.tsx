@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, PressStart2P_400Regular } from '@expo-google-fonts/press-start-2p';
 import '../global.css';
+import { AdminNoticeModal } from '@/components/AdminNoticeModal';
 import { AuthProvider } from '@/context/AuthContext';
 import { clay } from '@/estilos';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
@@ -35,6 +36,7 @@ export default function RootLayout() {
         <Stack.Screen name="nuevo" />
         <Stack.Screen name="editar/[id]" />
       </Stack>
+      <AdminNoticeModal />
     </AuthProvider>
   );
 }

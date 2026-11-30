@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +28,7 @@ export default function AdminPetDetailScreen() {
   const { token } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const { pet, loading, error, load, deletePet } = useAdminPet(petId);
   const { pickerOpen, catalog, catalogLoading, openPicker, closePicker, addItem } = usePetItems(
     petId,
@@ -285,7 +287,9 @@ export default function AdminPetDetailScreen() {
               radius={radios.tarjetaGrande}
               border
               contentStyle={{
-                maxHeight: '70%',
+                // Pixels, not '70%': the parent has no fixed height, so a percentage
+                // could resolve to 0 on Android and hide the item list.
+                maxHeight: windowHeight * 0.7,
                 padding: 16,
                 paddingBottom: Math.max(insets.bottom + 16, 20),
               }}>
@@ -315,6 +319,7 @@ export default function AdminPetDetailScreen() {
                 <FlatList
                   data={catalog}
                   keyExtractor={(item) => String(item.id)}
+                  style={{ flexGrow: 0 }}
                   contentContainerStyle={{ paddingTop: 12, gap: 8 }}
                   renderItem={({ item }) => (
                     <Pressable onPress={() => void addItem(item)}>
