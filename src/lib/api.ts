@@ -6,6 +6,28 @@ type ApiOptions = {
   token?: string | null;
 };
 
+function humanMessage(value: unknown): string | null {
+  if (typeof value === 'string') return value.trim() || null;
+  if (Array.isArray(value)) {
+    const parts = value.map(humanMessage).filter(Boolean);
+    return parts.length ? parts.join(', ') : null;
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    for (const key of ['message', 'error', 'details', 'description']) {
+      const found = humanMessage(record[key]);
+      if (found) return found;
+    }
+    try {
+      const json = JSON.stringify(value);
+      return json && json !== '{}' ? json : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
@@ -25,13 +47,11 @@ export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promi
   });
 
   if (!res.ok) {
-    let message = `Error ${res.status}`;
-    try {
-      const data = (await res.json()) as { error?: string; details?: string };
-      message = data.error ?? data.details ?? message;
-    } catch {
-      // keep default message
-    }
+    const data = await res.json().catch(() => null);
+    const message =
+      res.status === 413
+        ? 'El archivo es demasiado pesado. Comprime la imagen y vuelve a intentarlo.'
+        : (humanMessage(data) ?? `Error ${res.status}`);
     throw new Error(message);
   }
 
