@@ -4,7 +4,9 @@ import { File } from 'expo-file-system';
 import { ExpoWebGLRenderingContext } from 'expo-gl';
 import { Renderer, THREE } from 'expo-three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { itemModelUrl, normalizeTransform, SLOT_HEIGHT, toRadians } from '@/lib/cosmetics';
 import { applyToonOutline } from '@/lib/toonOutline';
+import type { PetItem } from '@/lib/types';
 import { colorMascotaPorId, fondo3D } from '@/estilos';
 import MODEL_ASSET from '../../assets/tamagit-mascota-base.glb';
 
@@ -12,16 +14,25 @@ if (!(globalThis as { THREE?: unknown }).THREE) {
   (globalThis as { THREE?: unknown }).THREE = THREE;
 }
 
+const FULL_MODEL_HEIGHT = 1.9;
 const MODEL_HEIGHT = 0.86;
+const ARENA_SCALE = MODEL_HEIGHT / FULL_MODEL_HEIGHT;
+const ITEM_HEIGHT = 0.45 * ARENA_SCALE;
 const MAX_PETS = 10;
 const EYE_COLOR = 0x000000;
 const BOUNDS = { x: 2.25, z: 1.2 };
+const TOON_OPTIONS = {
+  tones: [0.35, 1] as [number, number],
+  thickness: 0.012,
+  outlineColor: 0x000000,
+};
 
 export type ArenaPet = {
   id: number;
   name: string;
   projectId: number;
   bodyColor?: string | null;
+  items?: PetItem[];
 };
 
 type ArenaPetState = {
@@ -51,6 +62,16 @@ async function loadModel() {
   await asset.downloadAsync();
   const uri = asset.localUri ?? asset.uri;
   const buffer = await new File(uri).arrayBuffer();
+  const gltf = await new Promise<GLTF>((resolve, reject) => {
+    new GLTFLoader().parse(buffer, '', resolve, reject);
+  });
+  return gltf.scene;
+}
+
+async function loadModelFromUrl(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const buffer = await response.arrayBuffer();
   const gltf = await new Promise<GLTF>((resolve, reject) => {
     new GLTFLoader().parse(buffer, '', resolve, reject);
   });
@@ -208,62 +229,97 @@ export function usePetArenaScene({
       const columns = Math.min(5, visibles.length);
       const rows = Math.max(1, Math.ceil(visibles.length / Math.max(1, columns)));
 
-      visibles.forEach((pet, index) => {
-        const column = index % Math.max(1, columns);
-        const row = Math.floor(index / Math.max(1, columns));
-        const startX = columns > 1 ? -1.8 + (column / (columns - 1)) * 3.6 : 0;
-        const startZ = rows > 1 ? -0.65 + (row / (rows - 1)) * 1.3 : 0;
+      await Promise.all(
+        visibles.map(async (pet, index) => {
+          const column = index % Math.max(1, columns);
+          const row = Math.floor(index / Math.max(1, columns));
+          const startX = columns > 1 ? -1.8 + (column / (columns - 1)) * 3.6 : 0;
+          const startZ = rows > 1 ? -0.65 + (row / (rows - 1)) * 1.3 : 0;
 
-        const model = baseModel.clone(true);
-        fitToHeight(model, MODEL_HEIGHT);
+          const model = baseModel.clone(true);
+          fitToHeight(model, MODEL_HEIGHT);
 
-        const gradientMap = applyToonOutline(model, {
-          tones: [0.35, 1],
-          thickness: 0.018,
-          outlineColor: 0x000000,
-          materialColors: {
-            'Material.002': EYE_COLOR,
-            'Material.001': pet.bodyColor ?? colorMascotaPorId(pet.id).hex,
-          },
-          disposeSourceMaterials: false,
-        });
-        mapsRef.current.push(gradientMap);
+          const gradientMap = applyToonOutline(model, {
+            tones: [0.35, 1],
+            thickness: 0.018,
+            outlineColor: 0x000000,
+            materialColors: {
+              'Material.002': EYE_COLOR,
+              'Material.001': pet.bodyColor ?? colorMascotaPorId(pet.id).hex,
+            },
+            disposeSourceMaterials: false,
+          });
+          mapsRef.current.push(gradientMap);
 
-        const group = new THREE.Group();
-        group.add(model);
-        group.userData.petId = pet.id;
-        group.userData.projectId = pet.projectId;
-        group.position.set(startX, 0, startZ);
-        scene.add(group);
+          const group = new THREE.Group();
+          group.add(model);
+          group.userData.petId = pet.id;
+          group.userData.projectId = pet.projectId;
+          group.position.set(startX, 0, startZ);
+          scene.add(group);
 
-        const shadowGeometry = new THREE.CircleGeometry(0.28, 24);
-        const shadowMaterial = new THREE.MeshBasicMaterial({
-          color: 0x000000,
-          transparent: true,
-          opacity: 0.16,
-          depthWrite: false,
-        });
-        const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
-        shadow.rotation.x = -Math.PI / 2;
-        shadow.position.set(startX, 0.012, startZ);
-        shadow.scale.set(1.2, 0.7, 1);
-        scene.add(shadow);
+          const shadowGeometry = new THREE.CircleGeometry(0.28, 24);
+          const shadowMaterial = new THREE.MeshBasicMaterial({
+            color: 0x000000,
+            transparent: true,
+            opacity: 0.16,
+            depthWrite: false,
+          });
+          const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+          shadow.rotation.x = -Math.PI / 2;
+          shadow.position.set(startX, 0.012, startZ);
+          shadow.scale.set(1.2, 0.7, 1);
+          scene.add(shadow);
 
-        statesRef.current.push({
-          pet,
-          group,
-          shadow,
-          x: startX,
-          z: startZ,
-          targetX: (Math.random() * 2 - 1) * BOUNDS.x,
-          targetZ: (Math.random() * 2 - 1) * BOUNDS.z,
-          speed: 0.35 + Math.random() * 0.4,
-          pauseUntil: performance.now() + Math.random() * 1400,
-          phase: Math.random() * Math.PI * 2,
-          yaw: 0,
-          moving: false,
-        });
-      });
+          statesRef.current.push({
+            pet,
+            group,
+            shadow,
+            x: startX,
+            z: startZ,
+            targetX: (Math.random() * 2 - 1) * BOUNDS.x,
+            targetZ: (Math.random() * 2 - 1) * BOUNDS.z,
+            speed: 0.35 + Math.random() * 0.4,
+            pauseUntil: performance.now() + Math.random() * 1400,
+            phase: Math.random() * Math.PI * 2,
+            yaw: 0,
+            moving: false,
+          });
+
+          const equipped = (pet.items ?? []).filter((entry) => entry.equipped);
+          await Promise.all(
+            equipped.map(async (entry) => {
+              const url = itemModelUrl(entry.item);
+              if (!url) return;
+              try {
+                const object = await loadModelFromUrl(url);
+                if (cancelledRef.current) {
+                  disposeObject(object);
+                  return;
+                }
+                fitToHeight(object, ITEM_HEIGHT);
+                const holder = new THREE.Group();
+                holder.add(object);
+                const transform = normalizeTransform(entry.item.transform);
+                const slotY = SLOT_HEIGHT[entry.item.slot ?? 'HEAD'];
+                holder.position.set(
+                  transform.position[0] * ARENA_SCALE,
+                  (transform.position[1] || slotY) * ARENA_SCALE,
+                  transform.position[2] * ARENA_SCALE
+                );
+                holder.rotation.set(...toRadians(transform.rotation));
+                holder.scale.set(...transform.scale);
+                mapsRef.current.push(
+                  applyToonOutline(object, { ...TOON_OPTIONS, thickness: 0.006 })
+                );
+                group.add(holder);
+              } catch {
+                return;
+              }
+            })
+          );
+        })
+      );
 
       // Los materiales originales se comparten entre clones; se liberan aquí.
       baseModel.traverse((child) => {

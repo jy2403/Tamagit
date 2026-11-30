@@ -36,7 +36,16 @@ export function PetArena({ pets, paused = false, onSelect, style }: PetArenaProp
 
   const visibles = useMemo(() => pets.slice(0, 10), [pets]);
   const petsKey = useMemo(
-    () => visibles.map((pet) => `${pet.id}:${pet.bodyColor ?? ''}`).join('|') || 'empty',
+    () =>
+      visibles
+        .map(
+          (pet) =>
+            `${pet.id}:${pet.bodyColor ?? ''}:${(pet.items ?? [])
+              .filter((entry) => entry.equipped)
+              .map((entry) => entry.itemId)
+              .join(',')}`
+        )
+        .join('|') || 'empty',
     [visibles]
   );
 
